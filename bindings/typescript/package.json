@@ -1,0 +1,72 @@
+{
+  "name": "polyhangul",
+  "version": "0.1.0",
+  "description": "한글 처리 라이브러리 (WASM + TypeScript): 자모 분해·조합, 초성 검색, 조사, 표준 발음, 로마자, 숫자 읽기, 한영 자판 변환, NFD 정규화, 획수",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clroot/polyhangul.git",
+    "directory": "bindings/typescript"
+  },
+  "homepage": "https://github.com/clroot/polyhangul#readme",
+  "bugs": {
+    "url": "https://github.com/clroot/polyhangul/issues"
+  },
+  "keywords": [
+    "hangul",
+    "korean",
+    "josa",
+    "choseong",
+    "romanization",
+    "pronunciation",
+    "wasm",
+    "webassembly",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "default": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      }
+    },
+    "./inline": {
+      "types": "./dist/inline.d.ts",
+      "default": "./dist/inline.js"
+    },
+    "./wasm": "./dist/polyhangul.wasm"
+  },
+  "types": "./dist/node.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "build:ts": "tsc -p tsconfig.json",
+    "build": "npm run build:wasm && npm run build:ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/*.test.js",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

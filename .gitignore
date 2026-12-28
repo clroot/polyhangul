@@ -8,5 +8,9 @@ __pycache__/
 /bindings/kotlin/build/
 /bindings/swift/Sources/PolyhangulInternal/Generated.swift
 /bindings/swift/Sources/PolyhangulFFI/include/PolyhangulFFI.h
+/bindings/typescript/dist/
+/bindings/typescript/dist-test/
+/bindings/typescript/node_modules/
+/bindings/typescript/src/wasm-inline.generated.ts
 *.egg-info/
 .pytest_cache/

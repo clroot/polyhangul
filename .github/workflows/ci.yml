@@ -28,6 +28,15 @@ jobs:
           python-version: "3.13"
       - run: pip install . pytest && pytest
         working-directory: bindings/python
+      - run: rustup target add wasm32-unknown-unknown
+      - run: sudo apt-get update && sudo apt-get install -y binaryen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: bindings/typescript/package-lock.json
+      - run: npm ci && npm test
+        working-directory: bindings/typescript
 
   swift:
     runs-on: macos-latest

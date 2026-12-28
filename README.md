@@ -1,6 +1,6 @@
 # polyhangul
 
-Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python**에 같은 결과를 제공하는 한글 처리 라이브러리다. [UniFFI](https://github.com/mozilla/uniffi-rs)로 언어 간 브리지를 연결하고, 각 언어 위에 관용적인 래퍼를 얹었다.
+Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python, TypeScript(WASM)**에 같은 결과를 제공하는 한글 처리 라이브러리다. Kotlin·Swift·Python은 [UniFFI](https://github.com/mozilla/uniffi-rs)로, TypeScript는 초경량 수동 WASM ABI로 연결하고 각 언어 위에 관용적인 래퍼를 얹었다.
 
 ## 핵심 특징
 
@@ -43,6 +43,12 @@ Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python**에 같�
 
   ```bash
   pip install polyhangul
+  ```
+
+- **TypeScript / WASM (npm)** — 단일 `.wasm` 파일로 Node.js·Bun·Deno(자동 동기 로드), 브라우저(`init()`), Cloudflare Workers(`polyhangul/wasm`), 인라인(`polyhangul/inline`)을 지원한다.
+
+  ```bash
+  npm install polyhangul
   ```
 
 - **Swift** — SwiftPM 원격 패키지는 배포 전이며, 로컬 소스에서 빌드해 사용한다. 자세한 방법은 [bindings/swift/README.md](bindings/swift/README.md)를 참고한다.
@@ -112,6 +118,22 @@ if m is not None:
     text[m.slice]                    # "사과"
 ```
 
+### TypeScript / WASM
+
+자세한 런타임별 초기화(`init`, `initSync`, `polyhangul/inline`)와 API는 [bindings/typescript/README.md](bindings/typescript/README.md)를 참고한다.
+
+```ts
+import { find, josa, numberToHangul } from "polyhangul";
+
+josa("사과", "을/를");             // "사과를"
+josa("서울(Seoul)", "로/으로");     // "서울(Seoul)로"
+numberToHangul(101_000_000);       // "일억 백만"
+
+const text = "😀 맛있는 사과";
+const m = find(text, "ㅅㄱ");
+if (m) text.slice(m.start, m.end); // "사과"
+```
+
 ## 동작 규칙과 한계
 
 - **초성·입력 중 검색**: 검색어의 자음은 해당 초성을 가진 음절과 맞고, 마지막 음절은 아직 입력 중인 상태로 본다. 영문 대소문자는 구분하지 않으며, 빈 검색어에 대해 `matches`는 `true`, `find`는 없음(`None`/`null`/`nil`), `find_all`은 빈 컬렉션을 반환한다.
@@ -130,11 +152,13 @@ if m is not None:
 polyhangul/
 ├── crates/
 │   ├── polyhangul/          # 한글 처리 코어 (외부 의존성 없음, unsafe 금지)
-│   └── polyhangul-ffi/      # UniFFI 브리지 (얇은 노출 계층, 로직 없음)
+│   ├── polyhangul-ffi/      # UniFFI 브리지 (얇은 노출 계층, 로직 없음)
+│   └── polyhangul-wasm/     # 초경량 수동 WASM ABI 브리지 (외부 의존성 없음)
 ├── bindings/
 │   ├── kotlin/              # Kotlin(JVM) 관용 래퍼 및 Gradle 프로젝트
 │   ├── swift/               # Swift 관용 래퍼 및 SwiftPM 패키지
-│   └── python/              # Python 관용 래퍼 및 Maturin 프로젝트
+│   ├── python/              # Python 관용 래퍼 및 Maturin 프로젝트
+│   └── typescript/          # TypeScript(WASM) 관용 래퍼 및 npm 패키지
 └── scripts/
     └── generate-bindings.sh # Kotlin, Swift UniFFI 코드 및 네이티브 라이브러리 생성
 ```
@@ -159,6 +183,9 @@ bash scripts/generate-bindings.sh
 
 # Python (3.10 이상, maturin이 Rust 빌드를 포함해 설치)
 (cd bindings/python && pip install . pytest && pytest)
+
+# TypeScript / WASM (Node.js 20 이상, wasm32-unknown-unknown 타겟 필요)
+(cd bindings/typescript && npm install && npm test)
 ```
 
 ## 관련 자료

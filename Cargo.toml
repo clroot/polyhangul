@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/polyhangul", "crates/polyhangul-ffi"]
+members = ["crates/polyhangul", "crates/polyhangul-ffi", "crates/polyhangul-wasm"]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,3 +15,11 @@ all = { level = "warn", priority = -1 }
 [profile.release]
 lto = "thin"
 strip = "debuginfo"
+
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

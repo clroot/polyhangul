@@ -18,6 +18,7 @@ on:
           - rust
           - python
           - kotlin
+          - typescript
 
 permissions:
   contents: read
@@ -49,9 +50,10 @@ jobs:
           rust_ver="$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "polyhangul") | .version')"
           kotlin_ver="$(sed -n 's/^version=//p' bindings/kotlin/gradle.properties)"
           python_ver="$(python3 -c 'import tomllib; print(tomllib.load(open("bindings/python/pyproject.toml", "rb"))["project"]["version"])')"
-          echo "rust=$rust_ver kotlin=$kotlin_ver python=$python_ver"
-          if [[ "$rust_ver" != "$kotlin_ver" || "$rust_ver" != "$python_ver" ]]; then
-            echo "Version mismatch across Cargo.toml, gradle.properties, and pyproject.toml."
+          ts_ver="$(node -p 'JSON.parse(require("fs").readFileSync("bindings/typescript/package.json", "utf8")).version')"
+          echo "rust=$rust_ver kotlin=$kotlin_ver python=$python_ver typescript=$ts_ver"
+          if [[ "$rust_ver" != "$kotlin_ver" || "$rust_ver" != "$python_ver" || "$rust_ver" != "$ts_ver" ]]; then
+            echo "Version mismatch across Cargo.toml, gradle.properties, pyproject.toml, and package.json."
             exit 1
           fi
           if [[ "$EVENT_NAME" == "release" && "$RELEASE_TAG" != "v${rust_ver}" ]]; then
@@ -290,3 +292,35 @@ jobs:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_SIGNING_PASSWORD: ${{ secrets.GPG_SIGNING_PASSWORD }}
         run: sh gradlew nmcpPublishAggregationToCentralPortal -PprebuiltNativesDir=build/prebuilt-natives
+
+  publish-typescript:
+    needs: validate
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'typescript'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
+      - run: sudo apt-get update && sudo apt-get install -y binaryen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: bindings/typescript/package-lock.json
+      - name: Install, test, and pack
+        working-directory: bindings/typescript
+        run: npm ci && npm test && npm pack --dry-run
+      - name: Publish to npm
+        if: github.event_name == 'release' || !inputs.dry_run
+        working-directory: bindings/typescript
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [[ -n "$NPM_TOKEN" ]]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc
+            trap 'rm -f .npmrc' EXIT
+          fi
+          npm publish --provenance --access public
