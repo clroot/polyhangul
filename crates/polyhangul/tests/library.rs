@@ -1,0 +1,197 @@
+use polyhangul::*;
+
+const PIECES: &[char] = &[
+    'ㄱ', 'ㄳ', 'ㄸ', 'ㅏ', 'ㅗ', 'ㅘ', 'ㅣ', 'ㅎ', '가', '값', '괜', '힣', '귿', '이', 'a', 'Z',
+    '1', '0', '.', ',', '(', ')', ' ', '\u{1100}', '\u{1161}', '\u{11a8}', '\u{0301}', 'é', '😀',
+    '冊', 'İ',
+];
+
+fn random_texts(count: usize) -> impl Iterator<Item = String> {
+    let mut x = 0x2026_1228_u64;
+    let mut next = move || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x as usize
+    };
+    (0..count).map(move |_| (0..next() % 9).map(|_| PIECES[next() % PIECES.len()]).collect())
+}
+
+#[test]
+fn every_syllable_survives_a_round_trip() {
+    let all: String = ('가'..='힣').collect();
+    assert_eq!(all.chars().count(), 11_172);
+    assert_eq!(assemble(&disassemble(&all)), all);
+    assert_eq!(qwerty_to_hangul(&hangul_to_qwerty(&all)), all);
+    for c in all.chars() {
+        let s = decompose(c).unwrap();
+        assert_eq!(compose(s.choseong, s.jungseong, s.jongseong), Some(c));
+        let nfd: String = {
+            let i = c as u32 - 0xAC00;
+            let mut v = vec![0x1100 + i / 588, 0x1161 + i % 588 / 28];
+            if i % 28 != 0 {
+                v.push(0x11A7 + i % 28);
+            }
+            v.into_iter().filter_map(char::from_u32).collect()
+        };
+        assert_eq!(normalize(&nfd), c.to_string());
+    }
+}
+
+#[test]
+fn any_text_is_accepted() {
+    for text in random_texts(200_000) {
+        for out in [
+            disassemble(&text),
+            assemble(&text),
+            choseong(&text),
+            pronounce(&text),
+            romanize(&text),
+        ] {
+            assert!(!out.contains('\u{fffd}'));
+        }
+        hangul_to_qwerty(&text);
+        qwerty_to_hangul(&text);
+        stroke_count(&text);
+        for j in Josa::ALL {
+            assert!(josa(&text, j).starts_with(&text));
+        }
+        // 홀로 남은 첫가끝 받침은 앞에 새로 생긴 음절과 합쳐질 수 있어 뺀다.
+        if !text.contains('\u{11a8}') {
+            assert_eq!(disassemble(&assemble(&text)), disassemble(&text), "{text:?}");
+        }
+    }
+}
+
+#[test]
+fn search_ranges_are_valid_and_whole_text_matches_itself() {
+    let texts: Vec<String> = random_texts(4_000).filter(|t| !t.is_empty()).collect();
+    for pair in texts.windows(2) {
+        for r in find_all(&pair[0], &pair[1][..]) {
+            assert!(pair[0].get(r).is_some());
+        }
+        assert_eq!(find(&pair[0], &pair[0]).map(|r| r.start), Some(0), "{:?}", pair[0]);
+        assert_eq!(find(&pair[0], &pair[1]), find_all(&pair[0], &pair[1]).into_iter().next());
+    }
+}
+
+#[test]
+fn typing_a_word_keeps_matching_it() {
+    // 검색창에 한 타씩 칠 때마다 결과가 사라지면 안 된다.
+    for word in ["가방", "사과", "닭갈비", "값싼 옷", "괜찮아", "프론트엔드", "없어요", "의자"]
+    {
+        let keys: Vec<char> = disassemble(word).chars().collect();
+        for n in 1..=keys.len() {
+            let typed = assemble(&keys[..n].iter().collect::<String>());
+            assert!(matches(word, &typed), "{word:?}에서 {typed:?}를 찾지 못함");
+        }
+    }
+}
+
+#[test]
+fn search() {
+    assert!(matches("검색", "ㄱㅅ"));
+    assert!(matches("검색", "ㄳ"));
+    assert!(matches("검색", "검ㅅ"));
+    assert!(!matches("검색", "ㅅㄱ"));
+    assert!(!matches("가방", "각"));
+    assert!(!matches("바나나", "반다"));
+    assert!(matches("iPhone 케이스", "iphone ㅋ"));
+    assert!(matches("아무거나", ""));
+    assert_eq!(find("아무거나", ""), None);
+    assert_eq!(find_all("가나가나", "ㄱㄴ"), [0..6, 6..12]);
+    let nfd = "\u{1112}\u{1161}\u{11ab}\u{1100}\u{1173}\u{11af}.txt";
+    assert_eq!(find(nfd, "한글"), Some(0..18));
+}
+
+#[test]
+fn particles_follow_the_sound() {
+    use Josa::*;
+    for (word, josa_kind, want) in [
+        ("사과", EulReul, "사과를"),
+        ("책", EulReul, "책을"),
+        ("길", EuroRo, "길로"),
+        ("집", EuroRo, "집으로"),
+        ("책", GwaWa, "책과"),
+        ("나무", GwaWa, "나무와"),
+        ("'책'", EulReul, "'책'을"),
+        ("서울(Seoul)", IGa, "서울(Seoul)이"),
+        ("(주)토스", IGa, "(주)토스가"),
+        ("삼성전자(주)", IGa, "삼성전자(주)가"),
+        ("완료!", EunNeun, "완료!는"),
+        ("3", EulReul, "3을"),
+        ("10", EuroRo, "10으로"),
+        ("7", EuroRo, "7로"),
+        ("2", IGa, "2가"),
+        ("1,000", IGa, "1,000이"),
+        ("1000000000000", IGa, "1000000000000가"),
+        ("3.0", IGa, "3.0이"),
+        ("iPhone 7", EulReul, "iPhone 7을"),
+        ("URL", EulReul, "URL을"),
+        ("LG", IGa, "LG가"),
+        ("Google", IGa, "Google이"),
+        ("Rust", EulReul, "Rust를"),
+        ("GitHub", EunNeun, "GitHub는"),
+        ("Kotlin", EuroRo, "Kotlin으로"),
+        ("ㄱ", EulReul, "ㄱ을"),
+        ("ㄹ", EuroRo, "ㄹ로"),
+        ("冊", EulReul, "冊을(를)"),
+        ("", EuroRo, "(으)로"),
+        ("\u{1112}\u{1161}\u{11ab}", EulReul, "\u{1112}\u{1161}\u{11ab}을"),
+    ] {
+        assert_eq!(josa(word, josa_kind), want);
+    }
+    assert_eq!(Josa::from_pair("을/를"), Some(EulReul));
+    assert_eq!(Josa::from_pair("를/을"), Some(EulReul));
+    assert_eq!(Josa::from_pair("을를"), None);
+}
+
+#[test]
+fn composing_like_an_input_method() {
+    for (jamo, want) in [
+        ("ㅎㅏㄴㄱㅡㄹ", "한글"),
+        ("안녕하ㅅㅔ요", "안녕하세요"),
+        ("ㅋㅋㅋ", "ㅋㅋㅋ"),
+        ("ㅠㅠ", "ㅠㅠ"),
+        ("ㄱㅏㅏ", "가ㅏ"),
+        ("ㄱㅅㅏ", "ㄱ사"),
+        ("ㅏㄸㅏ", "ㅏ따"),
+        ("ㄱㅏㄸㅏ", "가따"),
+        ("값ㅏ", "갑사"),
+        ("", ""),
+        ("a가ㄱ1", "a각1"),
+    ] {
+        assert_eq!(assemble(jamo), want);
+    }
+    assert_eq!(qwerty_to_hangul("hot"), "ㅙㅅ");
+}
+
+#[test]
+fn numbers() {
+    for (n, spoken, amount) in [
+        (0, "영", "영"),
+        (1, "일", "일"),
+        (10, "십", "일십"),
+        (1_100, "천백", "일천일백"),
+        (10_000, "만", "일만"),
+        (11_000, "만천", "일만일천"),
+        (110_000, "십일만", "일십일만"),
+        (100_000_000, "일억", "일억"),
+        (100_010_000, "일억일만", "일억일만"),
+        (101_000_000, "일억백만", "일억일백만"),
+        (u64::MAX, "", "일천팔백사십사경육천칠백사십사조칠백삼십칠억구백오십오만일천육백일십오"),
+    ] {
+        assert_eq!(amount_to_hangul(n), amount);
+        if let Ok(n) = i64::try_from(n) {
+            assert_eq!(number_to_hangul(n, false), spoken);
+        }
+    }
+    assert_eq!(number_to_hangul(-12_345, true), "마이너스 만 이천삼백사십오");
+    assert!(number_to_hangul(i64::MIN, false).starts_with("마이너스구백이십이경"));
+    assert_eq!(number_to_mixed(-10_000, false), "-1만");
+    assert_eq!(number_to_mixed(1_005, false), "1,005");
+    let counted: Vec<_> =
+        [1, 2, 3, 4, 5, 20, 33].iter().filter_map(|n| native_number(*n, true)).collect();
+    assert_eq!(counted, ["한", "두", "세", "네", "다섯", "스무", "서른세"]);
+    assert_eq!((native_number(0, false), native_number(100, false)), (None, None));
+}

@@ -1,0 +1,13 @@
+[bindings.kotlin]
+package_name = "io.clroot.polyhangul"
+cdylib_name = "polyhangul_ffi"
+generate_immutable_records = true
+
+[bindings.swift]
+module_name = "Polyhangul"
+ffi_module_name = "PolyhangulFFI"
+omit_argument_labels = true
+generate_immutable_records = true
+
+[bindings.python]
+cdylib_name = "polyhangul_ffi"

@@ -1,0 +1,4 @@
+module PolyhangulFFI {
+    header "PolyhangulFFI.h"
+    export *
+}

@@ -1,0 +1,14 @@
+[package]
+name = "polyhangul"
+description = "한글 처리 라이브러리: 자모 분해와 조합, 초성 검색, 조사, 로마자, 표준 발음, 숫자 읽기, 한영 자판 변환"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["hangul", "korean", "josa", "choseong", "romanization"]
+categories = ["text-processing", "internationalization"]
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+[package]
+name = "polyhangul-ffi"
+description = "polyhangul의 UniFFI 바인딩"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+
+[dependencies]
+polyhangul = { path = "../polyhangul" }
+uniffi = { version = "=0.33.0", features = ["cli"] }
+
+[lints]
+workspace = true

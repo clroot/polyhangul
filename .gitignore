@@ -1,0 +1,10 @@
+/target
+.DS_Store
+.gradle/
+.build/
+.venv/
+__pycache__/
+*.whl
+/bindings/kotlin/build/
+/bindings/swift/Sources/Polyhangul/Generated.swift
+/bindings/swift/Sources/PolyhangulFFI/include/PolyhangulFFI.h
