@@ -35,7 +35,7 @@ Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python, TypeScrip
   ```kotlin
   // build.gradle.kts
   dependencies {
-      implementation("io.clroot:polyhangul:0.1.1")
+      implementation("io.clroot:polyhangul:0.1.2")
   }
   ```
 

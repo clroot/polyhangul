@@ -14,7 +14,7 @@ Maven Central에 `io.clroot:polyhangul`로 배포된다. Linux(`x86_64`, `aarch6
 ```kotlin
 // Gradle (Kotlin DSL)
 dependencies {
-    implementation("io.clroot:polyhangul:0.1.1")
+    implementation("io.clroot:polyhangul:0.1.2")
 }
 ```
 
@@ -23,7 +23,7 @@ dependencies {
 <dependency>
     <groupId>io.clroot</groupId>
     <artifactId>polyhangul</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 ```
 
