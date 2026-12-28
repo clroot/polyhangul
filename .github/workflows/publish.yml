@@ -9,6 +9,15 @@ on:
         description: "실제 업로드 없이 빌드·패키징·서명·검증만 실행"
         type: boolean
         default: true
+      target:
+        description: "배포 대상 선택"
+        type: choice
+        default: all
+        options:
+          - all
+          - rust
+          - python
+          - kotlin
 
 permissions:
   contents: read
@@ -58,6 +67,7 @@ jobs:
 
   build-wheels:
     needs: validate
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'python' || inputs.target == 'kotlin'
     name: Build wheel (${{ matrix.jna_dir }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -143,6 +153,7 @@ jobs:
 
   build-sdist:
     needs: validate
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'python'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -161,7 +172,7 @@ jobs:
 
   publish-rust:
     needs: validate
-    if: github.event_name == 'release' || !inputs.dry_run
+    if: github.event_name == 'release' || (!inputs.dry_run && (inputs.target == 'all' || inputs.target == 'rust'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -173,7 +184,7 @@ jobs:
 
   publish-python:
     needs: [validate, build-wheels, build-sdist]
-    if: github.event_name == 'release' || !inputs.dry_run
+    if: github.event_name == 'release' || (!inputs.dry_run && (inputs.target == 'all' || inputs.target == 'python'))
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -201,6 +212,7 @@ jobs:
 
   publish-kotlin:
     needs: [validate, build-wheels]
+    if: github.event_name == 'release' || inputs.target == 'all' || inputs.target == 'kotlin'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -270,4 +282,4 @@ jobs:
           SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_SIGNING_PASSWORD: ${{ secrets.GPG_SIGNING_PASSWORD }}
-        run: sh gradlew nmcpPublishAllPublicationsToCentralPortal -PprebuiltNativesDir=build/prebuilt-natives
+        run: sh gradlew nmcpPublishAggregationToCentralPortal -PprebuiltNativesDir=build/prebuilt-natives
