@@ -2,14 +2,20 @@
 
 Rust 코어로 만든 한글 처리 라이브러리 [polyhangul](https://github.com/clroot/polyhangul)의 Python 바인딩이다. 자모 분해·조합, 초성 및 입력 중 검색, 조사 선택, 표준 발음, 국어 로마자 표기, 숫자 읽기, 두벌식·QWERTY 자판 변환, NFD 정규화, 획수 계산을 제공한다.
 
-> 현재는 PyPI 배포 전이며, 저장소 소스에서 빌드해 설치한다.
-
 ## 요구 사항
 
 - Python 3.10 이상
-- Rust 1.88 이상 (`cargo`, 소스 빌드 시 필요)
+- 소스 빌드 시: Rust 1.88 이상 (`cargo`)
 
-## 설치 및 테스트
+## 설치
+
+PyPI에서 설치한다. Linux(`x86_64`, `aarch64`), macOS(`arm64`, `x86_64`), Windows(`x64`) 사전 빌드 휠을 제공한다.
+
+```bash
+pip install polyhangul
+```
+
+## 소스 빌드 및 테스트
 
 ```bash
 cd bindings/python

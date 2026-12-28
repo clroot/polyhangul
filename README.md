@@ -2,8 +2,6 @@
 
 Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python**에 같은 결과를 제공하는 한글 처리 라이브러리다. [UniFFI](https://github.com/mozilla/uniffi-rs)로 언어 간 브리지를 연결하고, 각 언어 위에 관용적인 래퍼를 얹었다.
 
-> 현재는 패키지 저장소(crates.io, Maven Central, Swift Package Index, PyPI)에 배포 전이며, 소스에서 빌드해 사용한다.
-
 ## 핵심 특징
 
 - **단일 코어, 동일한 동작**: 언어마다 규칙을 따로 구현하지 않고 하나의 Rust 코어 결과를 공유한다.
@@ -23,6 +21,31 @@ Rust로 만든 단일 코어에서 **Rust, Kotlin(JVM), Swift, Python**에 같�
 | 발음·로마자 | 표준 발음법 변환(`pronounce`), 국어의 로마자 표기법(`romanize`) | `국물` → `궁물`, `신라` → `silla` |
 | 자판 변환 | 두벌식 ↔ QWERTY 변환(`qwerty_to_hangul`, `hangul_to_qwerty`) | `dkssud` ↔ `안녕` |
 | 숫자 읽기 | 한자어 읽기, 혼합 표기, 계약서 금액 표기, 고유어 수사(1~99) | `101000000` → `일억 백만`, `123456789` → `1억 2,345만 6,789` |
+
+## 설치
+
+- **Rust (crates.io)**
+
+  ```bash
+  cargo add polyhangul
+  ```
+
+- **Kotlin / JVM (Maven Central)** — Linux(`x86_64`, `aarch64`), macOS(`arm64`, `x86_64`), Windows(`x64`) 네이티브 라이브러리가 JAR에 포함되어 있다.
+
+  ```kotlin
+  // build.gradle.kts
+  dependencies {
+      implementation("io.clroot:polyhangul:0.1.0")
+  }
+  ```
+
+- **Python (PyPI)** — Linux(`x86_64`, `aarch64`), macOS(`arm64`, `x86_64`), Windows(`x64`) 사전 빌드 휠을 제공한다.
+
+  ```bash
+  pip install polyhangul
+  ```
+
+- **Swift** — SwiftPM 원격 패키지는 배포 전이며, 로컬 소스에서 빌드해 사용한다. 자세한 방법은 [bindings/swift/README.md](bindings/swift/README.md)를 참고한다.
 
 ## 빠른 시작
 

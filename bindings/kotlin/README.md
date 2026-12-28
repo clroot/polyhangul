@@ -2,14 +2,32 @@
 
 [polyhangul](https://github.com/clroot/polyhangul)의 Kotlin(JVM) 바인딩이다. UniFFI가 생성한 내부 코드(`io.clroot.polyhangul.internal`)를 감추고, `io.clroot.polyhangul` 패키지에 Kotlin 네이티브 타입(`Char`, `Int`, `Long`, `IntRange`)으로 된 최상위 함수와 확장 함수를 제공한다.
 
-> 현재는 Maven Central 배포 전이며, 저장소 소스에서 빌드해 사용한다. 배포 시 좌표는 `io.clroot:polyhangul`이다.
-
 ## 요구 사항
 
-- JDK 17 이상
-- Rust 1.88 이상 (`cargo`)
+- 런타임: JDK 17 이상
+- 소스 빌드 시: Rust 1.88 이상 (`cargo`)
 
-## 빌드 및 테스트
+## 설치
+
+Maven Central에 `io.clroot:polyhangul`로 배포된다. Linux(`x86_64`, `aarch64`), macOS(`arm64`, `x86_64`), Windows(`x64`) 네이티브 라이브러리가 JAR에 함께 포함되어 있어 별도 설치가 필요 없다.
+
+```kotlin
+// Gradle (Kotlin DSL)
+dependencies {
+    implementation("io.clroot:polyhangul:0.1.0")
+}
+```
+
+```xml
+<!-- Maven -->
+<dependency>
+    <groupId>io.clroot</groupId>
+    <artifactId>polyhangul</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+## 소스 빌드 및 테스트
 
 Gradle 태스크 `generateBindings`가 `../../scripts/generate-bindings.sh`를 자동으로 호출해 Rust 라이브러리를 빌드하고 생성 코드와 네이티브 라이브러리를 `build/generated` 아래에 배치한다.
 
