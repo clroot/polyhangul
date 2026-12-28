@@ -316,11 +316,4 @@ jobs:
       - name: Publish to npm
         if: github.event_name == 'release' || !inputs.dry_run
         working-directory: bindings/typescript
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [[ -n "$NPM_TOKEN" ]]; then
-            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > .npmrc
-            trap 'rm -f .npmrc' EXIT
-          fi
-          npm publish --provenance --access public
+        run: npm publish --provenance --access public

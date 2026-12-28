@@ -343,11 +343,11 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "polyhangul"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "polyhangul-ffi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "polyhangul",
  "uniffi",
@@ -355,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "polyhangul-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "polyhangul",
 ]
