@@ -2,7 +2,7 @@
 
 [polyhangul](https://github.com/clroot/polyhangul)의 Kotlin(JVM) 바인딩이다. UniFFI가 생성한 내부 코드(`io.clroot.polyhangul.internal`)를 감추고, `io.clroot.polyhangul` 패키지에 Kotlin 네이티브 타입(`Char`, `Int`, `Long`, `IntRange`)으로 된 최상위 함수와 확장 함수를 제공한다.
 
-> 현재는 Maven Central 배포 전이며, 저장소 소스에서 빌드해 사용한다.
+> 현재는 Maven Central 배포 전이며, 저장소 소스에서 빌드해 사용한다. 배포 시 좌표는 `io.clroot:polyhangul`이다.
 
 ## 요구 사항
 
