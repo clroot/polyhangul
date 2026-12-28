@@ -62,7 +62,7 @@ const RESPELL: &[(&str, &str)] = &[
     ("임진란", "임진난"),
     ("생산량", "생산냥"),
     ("결단력", "결단녁"),
-    ("공권력", "공꿘녁"),
+    ("공권력", "공권녁"),
     ("동원령", "동원녕"),
     ("상견례", "상견녜"),
     ("횡단로", "횡단노"),
@@ -114,6 +114,8 @@ const TENSE: &[(&str, &str)] = &[
     ("줄넘기", "줄넘끼"),
     ("껴안다", "껴안따"),
     ("껴안고", "껴안꼬"),
+    // 제20항 예외와 함께 일어나는 된소리되기 (RESPELL 적용 뒤 키)
+    ("공권녁", "공꿘녁"),
 ];
 
 #[derive(Clone, Copy)]
@@ -431,4 +433,23 @@ pub fn romanize(text: &str) -> String {
         |c| out.borrow_mut().push(c),
     );
     out.into_inner()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn respell_does_not_introduce_tensing() {
+        let is_tense = |c: char| matches!(c, 'ㄲ' | 'ㄸ' | 'ㅃ' | 'ㅆ' | 'ㅉ');
+        for &(from, to) in RESPELL {
+            for (a, b) in from.chars().zip(to.chars()) {
+                let (sa, sb) = (decompose(a).unwrap(), decompose(b).unwrap());
+                assert!(
+                    !(is_tense(sb.choseong) && !is_tense(sa.choseong)),
+                    "RESPELL 항목 {from:?} → {to:?}의 초성에 된소리되기가 섞임 ({a} → {b})",
+                );
+            }
+        }
+    }
 }
