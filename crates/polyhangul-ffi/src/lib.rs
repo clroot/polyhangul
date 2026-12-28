@@ -56,14 +56,24 @@ pub struct Match {
     pub utf16_end: u32,
 }
 
+fn count_units(s: &str) -> (u32, u32) {
+    let mut scalar = 0u32;
+    let mut utf16 = 0u32;
+    for c in s.chars() {
+        scalar += 1;
+        utf16 += c.len_utf16() as u32;
+    }
+    (scalar, utf16)
+}
+
 fn to_match(text: &str, range: Range<usize>) -> Match {
-    let scalar = |end: usize| text[..end].chars().count() as u32;
-    let utf16 = |end: usize| text[..end].encode_utf16().count() as u32;
+    let (scalar_start, utf16_start) = count_units(&text[..range.start]);
+    let (len_scalar, len_utf16) = count_units(&text[range.start..range.end]);
     Match {
-        scalar_start: scalar(range.start),
-        scalar_end: scalar(range.end),
-        utf16_start: utf16(range.start),
-        utf16_end: utf16(range.end),
+        scalar_start,
+        scalar_end: scalar_start + len_scalar,
+        utf16_start,
+        utf16_end: utf16_start + len_utf16,
     }
 }
 
@@ -138,7 +148,29 @@ pub fn find(text: &str, query: &str) -> Option<Match> {
 /// 검색어와 맞는 모든 곳. 겹치는 결과도 담는다.
 #[uniffi::export]
 pub fn find_all(text: &str, query: &str) -> Vec<Match> {
-    core::find_all(text, query).into_iter().map(|r| to_match(text, r)).collect()
+    let ranges = core::find_all(text, query);
+    let mut out = Vec::with_capacity(ranges.len());
+    let mut cursor_byte = 0usize;
+    let mut cursor_scalar = 0u32;
+    let mut cursor_utf16 = 0u32;
+    for range in ranges {
+        if range.start >= cursor_byte {
+            let (ds, du) = count_units(&text[cursor_byte..range.start]);
+            cursor_scalar += ds;
+            cursor_utf16 += du;
+        } else {
+            (cursor_scalar, cursor_utf16) = count_units(&text[..range.start]);
+        }
+        cursor_byte = range.start;
+        let (len_scalar, len_utf16) = count_units(&text[range.start..range.end]);
+        out.push(Match {
+            scalar_start: cursor_scalar,
+            scalar_end: cursor_scalar + len_scalar,
+            utf16_start: cursor_utf16,
+            utf16_end: cursor_utf16 + len_utf16,
+        });
+    }
+    out
 }
 
 /// 낱말에 알맞은 조사를 붙인다.
@@ -217,4 +249,63 @@ pub fn amount_to_hangul(amount: u64) -> String {
 #[uniffi::export(default(counter = false))]
 pub fn native_number(number: u32, counter: bool) -> Option<String> {
     core::native_number(number, counter)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn naive_to_match(text: &str, range: Range<usize>) -> Match {
+        let scalar = |end: usize| text[..end].chars().count() as u32;
+        let utf16 = |end: usize| text[..end].encode_utf16().count() as u32;
+        Match {
+            scalar_start: scalar(range.start),
+            scalar_end: scalar(range.end),
+            utf16_start: utf16(range.start),
+            utf16_end: utf16(range.end),
+        }
+    }
+
+    #[test]
+    fn find_all_matches_naive_positions() {
+        let cases = [
+            ("😀 맛있는 사과 👨‍👩‍👧‍👦 사과!", "ㅅㄱ"),
+            ("가가가가", "ㄱㄱ"),
+            ("😀\u{1100}\u{1161}\u{1100}\u{1161}\u{1100}\u{1161}😀", "ㄱㄱ"),
+            ("\u{1112}\u{1161}\u{11ab}\u{1100}\u{1173}\u{11af} 테스트 😀 한글", "ㅎㄱ"),
+            ("사과👨‍👩‍👧‍👦사과", "ㅅㄱ"),
+            ("시작 사과 끝", ""),
+            ("사과", "없음"),
+            ("사과", "사과"),
+        ];
+        for (text, query) in cases {
+            let expected: Vec<Match> =
+                core::find_all(text, query).into_iter().map(|r| naive_to_match(text, r)).collect();
+            assert_eq!(find_all(text, query), expected, "text={text:?}, query={query:?}");
+        }
+    }
+
+    #[test]
+    fn find_all_large_input_positions() {
+        let unit = "맛있는 사과와 배를 먹었습니다. ";
+        let count = 8_000usize;
+        let text = unit.repeat(count);
+        let matches = find_all(&text, "ㅅㄱ");
+        assert_eq!(matches.len(), count);
+        let unit_len = unit.chars().count() as u32;
+        assert_eq!(
+            matches[0],
+            Match { scalar_start: 4, scalar_end: 6, utf16_start: 4, utf16_end: 6 },
+        );
+        let last_start = (count as u32 - 1) * unit_len + 4;
+        assert_eq!(
+            matches[count - 1],
+            Match {
+                scalar_start: last_start,
+                scalar_end: last_start + 2,
+                utf16_start: last_start,
+                utf16_end: last_start + 2,
+            },
+        );
+    }
 }
