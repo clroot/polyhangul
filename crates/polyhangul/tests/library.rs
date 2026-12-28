@@ -147,6 +147,151 @@ fn particles_follow_the_sound() {
 }
 
 #[test]
+fn large_number_particles() {
+    use Josa::*;
+    // 끝의 0이 11~23개인 수 전체: 천억(11), 조~천조(12~15), 경~천경(16~19), 해~천해(20~23)
+    for zeros in 11..=23 {
+        let num = format!("1{}", "0".repeat(zeros));
+        let (eul_reul, euro_ro) =
+            if matches!(zeros, 12..=15 | 20..=23) { ("를", "로") } else { ("을", "으로") };
+        assert_eq!(josa_pick(&num, EulReul), eul_reul, "zeros={zeros}");
+        assert_eq!(josa_pick(&num, EuroRo), euro_ro, "zeros={zeros}");
+    }
+
+    // 쉼표 포함 표기
+    for (num, eul_reul, euro_ro) in [
+        ("10,000,000,000,000", "를", "로"),
+        ("1,000,000,000,000,000", "를", "로"),
+        ("10,000,000,000,000,000", "을", "으로"),
+        ("10,000,000,000,000,000,000,000", "를", "로"),
+    ] {
+        assert_eq!(josa_pick(num, EulReul), eul_reul, "{num}");
+        assert_eq!(josa_pick(num, EuroRo), euro_ro, "{num}");
+    }
+
+    // 24개 이상 큰 수 단위 경계 (자~무량대수 지원, 72개 이상은 받침 폴백)
+    for zeros in [24, 25, 26, 27, 32, 44, 52, 56, 60, 64, 68, 69, 70, 71] {
+        let num = format!("1{}", "0".repeat(zeros));
+        assert_eq!(josa_pick(&num, EulReul), "를", "zeros={zeros}");
+    }
+    for zeros in [28, 29, 30, 31, 36, 40, 48, 72] {
+        let num = format!("1{}", "0".repeat(zeros));
+        assert_eq!(josa_pick(&num, EulReul), "을", "zeros={zeros}");
+    }
+
+    // 소수와 전부 0인 수는 받침으로 끝난다.
+    for num in ["1.000000000000", "1.0000000000000", "000000000000"] {
+        assert_eq!(josa_pick(num, EulReul), "을", "{num}");
+    }
+}
+
+#[test]
+fn number_unit_particles() {
+    use Josa::*;
+    // 이슈 #1 표 6종 (을/를, 으로/로)
+    for (word, eul_reul, euro_ro) in [
+        ("10%", "를", "로"),
+        ("5km", "를", "로"),
+        ("3cm", "를", "로"),
+        ("10kg", "을", "으로"),
+        ("20℃", "를", "로"),
+        ("100$", "를", "로"),
+    ] {
+        assert_eq!(josa(word, EulReul), format!("{word}{eul_reul}"));
+        assert_eq!(josa(word, EuroRo), format!("{word}{euro_ro}"));
+    }
+
+    // 띄어 쓴 경우(일반 공백, 줄바꿈 없는 공백)
+    for (word, eul_reul, euro_ro) in [
+        ("10 kg", "을", "으로"),
+        ("5 km", "를", "로"),
+        ("3 cm", "를", "로"),
+        ("10 %", "를", "로"),
+        ("20 ℃", "를", "로"),
+        ("100 $", "를", "로"),
+        ("10\u{00a0}kg", "을", "으로"),
+        ("500 mL", "를", "로"),
+        ("1,000 ₩", "을", "으로"),
+    ] {
+        assert_eq!(josa_pick(word, EulReul), eul_reul, "{word:?}");
+        assert_eq!(josa_pick(word, EuroRo), euro_ro, "{word:?}");
+    }
+
+    // 추가 주요 기호·단위
+    for (word, eul_reul, euro_ro) in [
+        ("10%p", "를", "로"),
+        ("10‰", "을", "로"),
+        ("1000₩", "을", "으로"),
+        ("100¥", "을", "으로"),
+        ("10€", "를", "로"),
+        ("1000KRW", "을", "으로"),
+        ("100JPY", "을", "으로"),
+        ("100CNY", "을", "으로"),
+        ("20°C", "를", "로"),
+        ("20°", "를", "로"),
+        ("68℉", "를", "로"),
+        ("100m", "를", "로"),
+        ("500g", "을", "으로"),
+        ("5t", "을", "으로"),
+        ("2L", "를", "로"),
+        ("500ml", "를", "로"),
+        ("84㎡", "를", "로"),
+        ("84m²", "를", "로"),
+        ("84m2", "를", "로"),
+        ("10m3", "를", "로"),
+        ("500kcal", "를", "로"),
+        ("60dB", "을", "로"),
+        ("16px", "을", "로"),
+        ("100Ω", "을", "으로"),
+        ("1013hPa", "을", "로"),
+        ("10J", "을", "로"),
+        ("5mi", "을", "로"),
+        ("1gal", "을", "으로"),
+        ("2h", "을", "으로"),
+        ("100km/h", "를", "로"),
+        ("100GB", "를", "로"),
+        ("60Hz", "를", "로"),
+    ] {
+        assert_eq!(josa_pick(word, EulReul), eul_reul, "{word}");
+        assert_eq!(josa_pick(word, EuroRo), euro_ro, "{word}");
+    }
+
+    // 소수·쉼표·부호·문장부호·괄호 결합
+    for (word, eul_reul) in [
+        ("10.5kg", "을"),
+        ("1,000km", "를"),
+        ("-20℃", "를"),
+        ("10%!", "를"),
+        ("'10%'", "를"),
+        ("10%(할인)", "를"),
+        ("(10%)", "를"),
+        ("10kg!", "을"),
+    ] {
+        assert_eq!(josa_pick(word, EulReul), eul_reul, "{word}");
+    }
+
+    // 회귀 방지: 숫자 뒤가 아닌 영문·기호 및 충돌 약어는 기존 규칙 유지
+    for (word, eul_reul, euro_ro) in [
+        ("kg", "를", "로"),
+        ("km", "을", "으로"),
+        ("5G", "를", "로"),
+        ("3M", "을", "으로"),
+        ("4K", "를", "로"),
+        ("2H", "를", "로"),
+        ("2XL", "을", "로"),
+        ("10am", "을", "으로"),
+        ("%", "을(를)", "(으)로"),
+        ("사과%", "를", "로"),
+        ("50% 할인", "을", "으로"),
+        ("iPhone 7", "을", "로"),
+        ("iPhone 12", "를", "로"),
+    ] {
+        assert_eq!(josa_pick(word, EulReul), eul_reul, "{word}");
+        assert_eq!(josa_pick(word, EuroRo), euro_ro, "{word}");
+    }
+}
+
+#[test]
 fn composing_like_an_input_method() {
     for (jamo, want) in [
         ("ㅎㅏㄴㄱㅡㄹ", "한글"),
