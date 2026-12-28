@@ -161,6 +161,10 @@ bash scripts/generate-bindings.sh
 (cd bindings/python && pip install . pytest && pytest)
 ```
 
+## 관련 자료
+
+- [PostgreSQL 한글 초성 검색 (Gist)](https://gist.github.com/clroot/2dd7f42251c0ea1b6dc107f87a1bf6cb) — 네이티브 확장 없이 PostgreSQL 15+에서 `polyhangul`의 초성·입력 중 검색 규칙을 GIN 인덱스와 함께 쓰는 순수 SQL 구현.
+
 ## 참고한 프로젝트
 
 기능 구성은 [es-hangul](https://github.com/toss/es-hangul)과 [go_hangul](https://github.com/suapapa/go_hangul)을 참고했다.
