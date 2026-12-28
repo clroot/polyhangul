@@ -75,7 +75,8 @@ fn official_romanization() {
          맞히다 machida 좋고 joko 놓다 nota 잡혀 japyeo 낳지 nachi 묵호 mukho 집현전 jiphyeonjeon
          압구정 apgujeong 낙동강 nakdonggang 죽변 jukbyeon 낙성대 nakseongdae 합정 hapjeong
          팔당 paldang 샛별 saetbyeol 울산 ulsan 광희문 gwanghuimun 촉석루 chokseongnu
-         독립문 dongnimmun 속리산 songnisan 경복궁 gyeongbokgung 극락전 geungnakjeon",
+         독립문 dongnimmun 속리산 songnisan 경복궁 gyeongbokgung 극락전 geungnakjeon
+         공권력 gonggwonnyeok",
         romanize,
     );
 }
