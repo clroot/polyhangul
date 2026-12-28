@@ -1,4 +1,5 @@
-//! `polyhangul`을 Kotlin, Swift, Python에 내보낸다. 로직은 모두 `polyhangul`에 있다.
+//! `polyhangul` 코어를 UniFFI로 Kotlin, Swift, Python 래퍼에 노출하는 얇은 FFI 브리지.
+//! 비즈니스 로직은 모두 `polyhangul`에 있다.
 
 use std::ops::Range;
 
@@ -150,6 +151,12 @@ pub fn josa(word: &str, particle: Josa) -> String {
 #[uniffi::export]
 pub fn josa_pick(word: &str, particle: Josa) -> String {
     core::josa_pick(word, particle).into()
+}
+
+/// `"을/를"` 같은 표기로 조사를 찾는다. 두 꼴의 순서는 상관없다.
+#[uniffi::export]
+pub fn josa_from_pair(pair: &str) -> Option<Josa> {
+    Josa::from_pair(pair)
 }
 
 /// 낱말을 읽었을 때 끝나는 소리.

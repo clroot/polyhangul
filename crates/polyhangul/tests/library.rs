@@ -29,7 +29,7 @@ fn every_syllable_survives_a_round_trip() {
         let nfd: String = {
             let i = c as u32 - 0xAC00;
             let mut v = vec![0x1100 + i / 588, 0x1161 + i % 588 / 28];
-            if i % 28 != 0 {
+            if !i.is_multiple_of(28) {
                 v.push(0x11A7 + i % 28);
             }
             v.into_iter().filter_map(char::from_u32).collect()

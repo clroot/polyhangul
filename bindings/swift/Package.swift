@@ -9,7 +9,7 @@ let package = Package(
     targets: [
         .target(name: "PolyhangulFFI"),
         .target(
-            name: "Polyhangul",
+            name: "PolyhangulInternal",
             dependencies: ["PolyhangulFFI"],
             linkerSettings: [
                 .unsafeFlags([
@@ -17,6 +17,13 @@ let package = Package(
                 ])
             ]
         ),
-        .testTarget(name: "PolyhangulTests", dependencies: ["Polyhangul"]),
+        .target(
+            name: "Polyhangul",
+            dependencies: ["PolyhangulInternal"]
+        ),
+        .testTarget(
+            name: "PolyhangulTests",
+            dependencies: ["Polyhangul"]
+        ),
     ]
 )

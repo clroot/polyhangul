@@ -9,7 +9,7 @@ fn groups(n: u64) -> Vec<(u64, &'static str)> {
     let mut rest = n;
     let mut out = Vec::new();
     for unit in UNITS {
-        if rest % 10_000 != 0 {
+        if !rest.is_multiple_of(10_000) {
             out.push((rest % 10_000, unit));
         }
         rest /= 10_000;

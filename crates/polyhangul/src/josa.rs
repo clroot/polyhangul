@@ -4,7 +4,6 @@ use crate::jamo::*;
 
 /// 받침에 따라 꼴이 바뀌는 조사.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[allow(missing_docs)]
 pub enum Josa {
     /// 이/가
     IGa,

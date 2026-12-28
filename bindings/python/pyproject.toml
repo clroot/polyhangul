@@ -6,10 +6,24 @@ build-backend = "maturin"
 name = "polyhangul"
 version = "0.1.0"
 requires-python = ">=3.10"
-description = "한글 처리 라이브러리: 초성 검색, 조사, 로마자, 표준 발음, 숫자 읽기"
+description = "한글 처리 라이브러리: 자모 분해·조합, 초성 검색, 조사, 표준 발음, 로마자, 숫자 읽기, 한영 자판 변환, NFD 정규화, 획수"
 readme = "README.md"
 license = "MIT"
 keywords = ["hangul", "korean", "josa", "choseong", "romanization"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Korean",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
 
 [project.urls]
 Repository = "https://github.com/clroot/polyhangul"
@@ -17,4 +31,5 @@ Repository = "https://github.com/clroot/polyhangul"
 [tool.maturin]
 manifest-path = "../../crates/polyhangul-ffi/Cargo.toml"
 bindings = "uniffi"
-module-name = "polyhangul"
+python-source = "python"
+module-name = "polyhangul._ffi"

@@ -31,5 +31,6 @@ cp "target/release/$lib" "$kotlin/resources/$os-$arch/"
 swift=target/swift
 rm -rf "$swift"
 generate swift "$swift"
-cp "$swift/Polyhangul.swift" bindings/swift/Sources/Polyhangul/Generated.swift
+mkdir -p bindings/swift/Sources/PolyhangulInternal
+cp "$swift/PolyhangulInternal.swift" bindings/swift/Sources/PolyhangulInternal/Generated.swift
 cp "$swift/PolyhangulFFI.h" bindings/swift/Sources/PolyhangulFFI/include/

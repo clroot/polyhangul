@@ -6,5 +6,7 @@
 __pycache__/
 *.whl
 /bindings/kotlin/build/
-/bindings/swift/Sources/Polyhangul/Generated.swift
+/bindings/swift/Sources/PolyhangulInternal/Generated.swift
 /bindings/swift/Sources/PolyhangulFFI/include/PolyhangulFFI.h
+*.egg-info/
+.pytest_cache/
