@@ -146,8 +146,11 @@ fn digits_sound(chars: &[char]) -> FinalSound {
         '3' | '6' => Consonant,
         '0' => {
             let zeros = run.iter().rev().take_while(|c| **c == '0').count();
-            // 0이 열두 개면 '조', 스무 개면 '해'로 끝난다. 나머지는 십, 백, 천, 만, 억, 경, 영이다.
-            let vowel_unit = !decimal && zeros < run.len() && matches!(zeros, 12 | 20);
+            // 만(1) 억(2) 조(3) 경(4) 해(5) 자(6) 양(7) 구(8) 간(9) 정(10) 재(11) 극(12)
+            // 항하사(13) 아승기(14) 나유타(15) 불가사의(16) 무량대수(17)
+            // 모음으로 끝나는 단위: 조(3), 해(5), 자(6), 구(8), 재(11), 항하사(13)~무량대수(17)
+            let vowel_unit =
+                !decimal && zeros < run.len() && matches!(zeros / 4, 3 | 5 | 6 | 8 | 11 | 13..=17);
             if vowel_unit { Vowel } else { Consonant }
         }
         _ => Vowel,
@@ -176,19 +179,340 @@ fn latin_sound(chars: &[char]) -> FinalSound {
     }
 }
 
+/// 숫자 뒤에 오는 기호·단위와 읽는 소리의 끝소리.
+///
+/// `5G`, `3M`, `4K` 같은 약어와 충돌하지 않도록 대소문자를 구분해 적는다.
+const NUMBER_UNITS: &[(&str, FinalSound)] = &[
+    // 비율
+    ("%", Vowel),
+    ("％", Vowel),
+    ("%p", Vowel),
+    ("％p", Vowel),
+    ("‰", Rieul),
+    ("ppm", Consonant),
+    ("ppb", Vowel),
+    // 통화
+    ("$", Vowel),
+    ("＄", Vowel),
+    ("₩", Consonant),
+    ("￦", Consonant),
+    ("€", Vowel),
+    ("£", Vowel),
+    ("¥", Consonant),
+    ("￥", Consonant),
+    ("¢", Vowel),
+    ("KRW", Consonant),
+    ("krw", Consonant),
+    ("USD", Vowel),
+    ("usd", Vowel),
+    ("EUR", Vowel),
+    ("eur", Vowel),
+    ("JPY", Consonant),
+    ("jpy", Consonant),
+    ("CNY", Consonant),
+    ("cny", Consonant),
+    ("GBP", Vowel),
+    ("gbp", Vowel),
+    // 온도·각도
+    ("℃", Vowel),
+    ("°C", Vowel),
+    ("℉", Vowel),
+    ("°F", Vowel),
+    ("°", Vowel),
+    // 길이
+    ("km", Vowel),
+    ("KM", Vowel),
+    ("Km", Vowel),
+    ("cm", Vowel),
+    ("CM", Vowel),
+    ("Cm", Vowel),
+    ("mm", Vowel),
+    ("MM", Vowel),
+    ("Mm", Vowel),
+    ("μm", Vowel),
+    ("µm", Vowel),
+    ("um", Vowel),
+    ("nm", Vowel),
+    ("m", Vowel),
+    ("㎞", Vowel),
+    ("㎝", Vowel),
+    ("㎜", Vowel),
+    ("㎛", Vowel),
+    ("㎚", Vowel),
+    ("in", Vowel),
+    ("inch", Vowel),
+    ("ft", Vowel),
+    ("yd", Vowel),
+    ("mi", Rieul),
+    // 넓이·부피
+    ("㎡", Vowel),
+    ("㎠", Vowel),
+    ("㎢", Vowel),
+    ("㎟", Vowel),
+    ("m²", Vowel),
+    ("cm²", Vowel),
+    ("km²", Vowel),
+    ("mm²", Vowel),
+    ("m2", Vowel),
+    ("cm2", Vowel),
+    ("km2", Vowel),
+    ("mm2", Vowel),
+    ("㎥", Vowel),
+    ("㎤", Vowel),
+    ("㎦", Vowel),
+    ("㎣", Vowel),
+    ("m³", Vowel),
+    ("cm³", Vowel),
+    ("km³", Vowel),
+    ("mm³", Vowel),
+    ("m3", Vowel),
+    ("cm3", Vowel),
+    ("km3", Vowel),
+    ("mm3", Vowel),
+    ("ha", Vowel),
+    ("㏊", Vowel),
+    ("L", Vowel),
+    ("l", Vowel),
+    ("mL", Vowel),
+    ("ml", Vowel),
+    ("ML", Vowel),
+    ("㎖", Vowel),
+    ("dL", Vowel),
+    ("dl", Vowel),
+    ("㎗", Vowel),
+    ("kL", Vowel),
+    ("kl", Vowel),
+    ("㎘", Vowel),
+    ("μL", Vowel),
+    ("µL", Vowel),
+    ("uL", Vowel),
+    ("μl", Vowel),
+    ("µl", Vowel),
+    ("ul", Vowel),
+    ("cc", Vowel),
+    ("CC", Vowel),
+    ("oz", Vowel),
+    ("gal", Consonant),
+    // 질량
+    ("kg", Consonant),
+    ("KG", Consonant),
+    ("Kg", Consonant),
+    ("㎏", Consonant),
+    ("mg", Consonant),
+    ("MG", Consonant),
+    ("㎎", Consonant),
+    ("μg", Consonant),
+    ("µg", Consonant),
+    ("ug", Consonant),
+    ("㎍", Consonant),
+    ("ng", Consonant),
+    ("g", Consonant),
+    ("t", Consonant),
+    ("ton", Consonant),
+    ("lb", Vowel),
+    ("lbs", Vowel),
+    // 시간·속도
+    ("h", Consonant),
+    ("hr", Consonant),
+    ("hrs", Consonant),
+    ("min", Consonant),
+    ("s", Vowel),
+    ("sec", Vowel),
+    ("ms", Vowel),
+    ("μs", Vowel),
+    ("µs", Vowel),
+    ("us", Vowel),
+    ("ns", Vowel),
+    ("km/h", Vowel),
+    ("KM/H", Vowel),
+    ("m/s", Vowel),
+    ("rpm", Consonant),
+    ("RPM", Consonant),
+    ("bpm", Consonant),
+    ("BPM", Consonant),
+    // 에너지·전기·압력·음향·화면·정보
+    ("kcal", Vowel),
+    ("KCAL", Vowel),
+    ("Kcal", Vowel),
+    ("㎉", Vowel),
+    ("cal", Vowel),
+    ("CAL", Vowel),
+    ("㎈", Vowel),
+    ("J", Rieul),
+    ("kJ", Rieul),
+    ("MJ", Rieul),
+    ("W", Vowel),
+    ("mW", Vowel),
+    ("kW", Vowel),
+    ("MW", Vowel),
+    ("GW", Vowel),
+    ("Wh", Vowel),
+    ("kWh", Vowel),
+    ("MWh", Vowel),
+    ("V", Vowel),
+    ("mV", Vowel),
+    ("kV", Vowel),
+    ("A", Vowel),
+    ("mA", Vowel),
+    ("Ah", Vowel),
+    ("mAh", Vowel),
+    ("Ω", Consonant),
+    ("Ω", Consonant),
+    ("kΩ", Consonant),
+    ("kΩ", Consonant),
+    ("MΩ", Consonant),
+    ("MΩ", Consonant),
+    ("Hz", Vowel),
+    ("kHz", Vowel),
+    ("MHz", Vowel),
+    ("GHz", Vowel),
+    ("hz", Vowel),
+    ("khz", Vowel),
+    ("mhz", Vowel),
+    ("ghz", Vowel),
+    ("㎐", Vowel),
+    ("㎑", Vowel),
+    ("㎒", Vowel),
+    ("㎓", Vowel),
+    ("Pa", Rieul),
+    ("hPa", Rieul),
+    ("kPa", Rieul),
+    ("MPa", Rieul),
+    ("bar", Vowel),
+    ("mbar", Vowel),
+    ("atm", Consonant),
+    ("mol", Rieul),
+    ("mmol", Rieul),
+    ("dB", Rieul),
+    ("db", Rieul),
+    ("㏈", Rieul),
+    ("px", Rieul),
+    ("PX", Rieul),
+    ("pt", Vowel),
+    ("PT", Vowel),
+    ("B", Vowel),
+    ("KB", Vowel),
+    ("kB", Vowel),
+    ("kb", Vowel),
+    ("MB", Vowel),
+    ("mb", Vowel),
+    ("GB", Vowel),
+    ("gb", Vowel),
+    ("TB", Vowel),
+    ("tb", Vowel),
+    ("PB", Vowel),
+    ("pb", Vowel),
+    ("KiB", Vowel),
+    ("MiB", Vowel),
+    ("GiB", Vowel),
+    ("TiB", Vowel),
+    ("bps", Vowel),
+    ("kbps", Vowel),
+    ("Mbps", Vowel),
+    ("Gbps", Vowel),
+];
+
+fn is_unit_symbol(c: char) -> bool {
+    matches!(
+        c,
+        '%' | '％'
+            | '‰'
+            | '$'
+            | '＄'
+            | '₩'
+            | '￦'
+            | '€'
+            | '£'
+            | '¥'
+            | '￥'
+            | '¢'
+            | '℃'
+            | '℉'
+            | '°'
+            | '㎞'
+            | '㎝'
+            | '㎜'
+            | '㎛'
+            | '㎚'
+            | '㎡'
+            | '㎠'
+            | '㎢'
+            | '㎟'
+            | '㎥'
+            | '㎤'
+            | '㎦'
+            | '㎣'
+            | '㏊'
+            | '㎖'
+            | '㎗'
+            | '㎘'
+            | '㎏'
+            | '㎎'
+            | '㎍'
+            | '㎉'
+            | '㎈'
+            | '㎐'
+            | '㎑'
+            | '㎒'
+            | '㎓'
+            | '㏈'
+    )
+}
+
+fn strip_suffix_str<'a>(chars: &'a [char], suffix: &str) -> Option<&'a [char]> {
+    let mut rest = chars;
+    for sc in suffix.chars().rev() {
+        let (&last, head) = rest.split_last()?;
+        if last != sc {
+            return None;
+        }
+        rest = head;
+    }
+    Some(rest)
+}
+
+fn number_unit_sound(chars: &[char]) -> Option<FinalSound> {
+    let last = *chars.last()?;
+    if ('가'..='힣').contains(&last)
+        || is_consonant(last)
+        || is_vowel(last)
+        || (last.is_ascii_digit() && !matches!(last, '2' | '3'))
+    {
+        return None;
+    }
+    if !chars[..chars.len() - 1].iter().any(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    for &(unit, sound) in NUMBER_UNITS {
+        if let Some(prefix) = strip_suffix_str(chars, unit)
+            && prefix.iter().rev().find(|c| !c.is_whitespace()).is_some_and(|c| c.is_ascii_digit())
+        {
+            return Some(sound);
+        }
+    }
+    None
+}
+
 /// 낱말을 읽었을 때 끝나는 소리를 찾는다.
 ///
 /// 문장 부호, 따옴표, 이모지는 건너뛰고 끝에 붙은 괄호 묶음은 떼고 본다. 숫자는 한자어로
-/// 읽는다. 영문 소문자가 섞인 말은 철자로 짐작하므로 틀릴 수 있다.
+/// 읽으며, 숫자 뒤(공백으로 띄어 쓴 경우 포함)의 기호·단위는 읽는 소리 표를 먼저 따른다.
+/// 그 밖의 영문 소문자가 섞인 말은 철자로 짐작하므로 틀릴 수 있다.
 ///
 /// ```
 /// use polyhangul::{FinalSound, final_sound};
 /// assert_eq!(final_sound("서울(Seoul)"), FinalSound::Rieul);
 /// assert_eq!(final_sound("10"), FinalSound::Consonant);
+/// assert_eq!(final_sound("10%"), FinalSound::Vowel);
 /// ```
 pub fn final_sound(word: &str) -> FinalSound {
     let chars: Vec<char> = normalized(word).into_iter().map(|(c, ..)| c).collect();
     let chars = strip_parenthetical(&chars);
+    if let Some(last) = chars.iter().rposition(|&c| c.is_alphanumeric() || is_unit_symbol(c))
+        && let Some(sound) = number_unit_sound(&chars[..=last])
+    {
+        return sound;
+    }
     let Some(last) = chars.iter().rposition(|c| c.is_alphanumeric()) else { return Unknown };
     let (chars, c) = (&chars[..=last], chars[last]);
     if let Some(s) = decompose(c) {
@@ -248,4 +572,24 @@ pub fn josa_pick(word: &str, josa: Josa) -> &'static str {
 /// ```
 pub fn josa(word: &str, josa: Josa) -> String {
     format!("{word}{}", josa_pick(word, josa))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn number_units_match_symbol_and_fast_path_invariants() {
+        for &(unit, expected) in NUMBER_UNITS {
+            let last = unit.chars().next_back().unwrap();
+            assert!(
+                last.is_alphanumeric() || is_unit_symbol(last),
+                "NUMBER_UNITS 항목 {unit:?}의 끝 문자 {last:?}가 is_unit_symbol에서 누락됨",
+            );
+            let sample = format!("10{unit}");
+            let chars: Vec<char> = sample.chars().collect();
+            assert_eq!(number_unit_sound(&chars), Some(expected), "{sample:?}");
+            assert_eq!(final_sound(&sample), expected, "{sample:?}");
+        }
+    }
 }
